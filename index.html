@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <title>Exam Paper PDF Builder</title>
 <style>
+  :root {
+    --paper-font-size: 11pt;
+    --paper-line-height: 1.5;
+  }
+
   * {
     box-sizing: border-box;
     margin: 0;
@@ -30,6 +35,30 @@
     position: sticky;
     top: 6px;
     z-index: 50;
+    align-items: center;
+  }
+
+  .font-size-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: bold;
+    color: #1e3a8a;
+  }
+
+  .font-size-badge {
+    min-width: 44px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #93c5fd;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 12px;
   }
 
   .btn {
@@ -175,12 +204,12 @@
     min-height: 297mm;
     background: #ffffff;
     margin: 0 auto;
-    padding: 15mm 18mm;
+    padding: 14mm 16mm;
     box-shadow: 0 4px 16px rgba(0,0,0,0.15);
     position: relative;
     font-family: 'Times New Roman', 'Pyidaungsu', 'Myanmar Text', serif;
-    font-size: 11.5pt;
-    line-height: 1.65;
+    font-size: var(--paper-font-size);
+    line-height: var(--paper-line-height);
     color: #000000;
   }
 
@@ -210,31 +239,31 @@
 
   .paper-header {
     text-align: center;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     border-bottom: 1.8px solid #000;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
   .paper-header .academic-year {
-    font-size: 12pt;
+    font-size: 1.05em;
     font-weight: bold;
     margin-bottom: 2px;
   }
   .paper-header .school-name {
-    font-size: 13.5pt;
+    font-size: 1.2em;
     font-weight: bold;
     letter-spacing: 0.3px;
     margin-bottom: 2px;
   }
   .paper-header .exam-title {
-    font-size: 12pt;
+    font-size: 1.08em;
     font-weight: bold;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .paper-meta-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 11pt;
+    font-size: 0.98em;
     font-weight: bold;
     padding-top: 4px;
     border-top: 1px dashed #666;
@@ -244,7 +273,7 @@
   .paper-meta-row span:nth-child(3) { text-align: right; }
 
   .paper-instruction {
-    font-size: 10.5pt;
+    font-size: 0.95em;
     font-weight: bold;
     margin-top: 4px;
     text-align: center;
@@ -253,8 +282,8 @@
   .section-heading {
     text-align: center;
     font-weight: bold;
-    font-size: 12pt;
-    margin: 12px 0 6px 0;
+    font-size: 1.08em;
+    margin: 10px 0 5px 0;
   }
 
   .q-block-header {
@@ -262,22 +291,22 @@
     justify-content: space-between;
     align-items: baseline;
     font-weight: bold;
-    margin-top: 10px;
-    margin-bottom: 4px;
+    margin-top: 8px;
+    margin-bottom: 3px;
   }
 
   .q-item {
     margin-left: 22px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
 
   .mcq-options {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 4px 16px;
+    gap: 3px 16px;
     margin-left: 24px;
     margin-top: 2px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .dialogue-row {
@@ -297,7 +326,7 @@
   /* Question Embedded Image */
   .q-image-wrap {
     text-align: center;
-    margin: 8px auto;
+    margin: 6px auto;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -310,16 +339,16 @@
 
   /* Question Embedded Table */
   .q-table {
-    margin: 6px auto 10px auto;
+    margin: 6px auto 8px auto;
     border-collapse: collapse;
     min-width: 55%;
-    font-size: 11pt;
+    font-size: 0.96em;
     break-inside: avoid;
     page-break-inside: avoid;
   }
   .q-table th, .q-table td {
     border: 1.2px solid #000;
-    padding: 4px 14px;
+    padding: 3px 12px;
     text-align: center;
   }
   .q-table th {
@@ -361,7 +390,7 @@
   @media print {
     @page {
       size: A4;
-      margin: 14mm 16mm;
+      margin: 12mm 14mm;
     }
     html, body {
       background: #ffffff;
@@ -385,6 +414,8 @@
       padding: 0;
       margin: 0;
       position: static;
+      font-size: var(--paper-font-size) !important;
+      line-height: var(--paper-line-height) !important;
     }
     .watermark-logo-wrap {
       position: fixed;
@@ -412,6 +443,14 @@
   <button class="btn btn-secondary" onclick="exportJsonFile()">💾 .json သိမ်းမည်</button>
   <button class="btn btn-secondary" onclick="clearAllInputs()">🧹 ရှင်းမည်</button>
   <button class="btn btn-success" onclick="triggerPrintPdf()">🖨️ PDF ထုတ်မည် / Print</button>
+
+  <div class="font-size-bar" title="မေးခွန်းစာလုံး size တိုး/လျော့">
+    <span>စာလုံး:</span>
+    <button type="button" class="btn btn-tool" onclick="stepPaperFont(-0.5)">A-</button>
+    <span class="font-size-badge" id="lblPaperFont">11pt</span>
+    <button type="button" class="btn btn-tool" onclick="stepPaperFont(0.5)">A+</button>
+    <button type="button" class="btn btn-tool" onclick="resetPaperFont()">မူလ</button>
+  </div>
 </div>
 
 <div class="workspace">
@@ -526,6 +565,33 @@ const DEFAULT_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
 </svg>
 `);
 
+const FONT_STORAGE_KEY = 'exam_paper_font_pt';
+const DEFAULT_FONT_PT = 11;
+const MIN_FONT_PT = 8.5;
+const MAX_FONT_PT = 18;
+let currentFontPt = DEFAULT_FONT_PT;
+
+function applyPaperFont(pt) {
+  const clamped = Math.max(MIN_FONT_PT, Math.min(MAX_FONT_PT, Number(pt) || DEFAULT_FONT_PT));
+  currentFontPt = Math.round(clamped * 10) / 10;
+  const lineHeight = currentFontPt <= 10 ? 1.42 : (currentFontPt <= 12.5 ? 1.5 : 1.62);
+  document.documentElement.style.setProperty('--paper-font-size', currentFontPt + 'pt');
+  document.documentElement.style.setProperty('--paper-line-height', String(lineHeight));
+  const badge = document.getElementById('lblPaperFont');
+  if (badge) badge.textContent = currentFontPt + 'pt';
+  try {
+    localStorage.setItem(FONT_STORAGE_KEY, String(currentFontPt));
+  } catch (err) {}
+}
+
+function stepPaperFont(deltaPt) {
+  applyPaperFont(currentFontPt + deltaPt);
+}
+
+function resetPaperFont() {
+  applyPaperFont(DEFAULT_FONT_PT);
+}
+
 let questionImages = {};
 let imgCounter = 1;
 
@@ -594,7 +660,7 @@ function handleQuestionImageUpload(event) {
 function removeQuestionImage(id) {
   delete questionImages[id];
   const ta = document.getElementById('inpBody');
-  const regex = new RegExp(`\\[img\\(${id}(?:,\\s*\\d+)?\\)\\]`, 'g');
+  const regex = new RegExp(`\[img\(${id}(?:,\s*\d+)?\)\]`, 'g');
   ta.value = ta.value.replace(regex, '');
   updateImageChips();
   renderPaper();
@@ -657,17 +723,15 @@ function renderPaper() {
     const trimmed = lines[i].trim();
 
     if (!trimmed) {
-      html += '<div style="height:6px;"></div>';
+      html += '<div style="height:4px;"></div>';
       i++;
       continue;
     }
 
-    // Markdown Table block: lines starting and ending with |
     if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
       let tableRows = [];
       while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
         const rowLine = lines[i].trim();
-        // skip separator rows like | --- | --- |
         if (!/^\|[\s\-:|]+\|$/.test(rowLine)) {
           const cells = rowLine.slice(1, -1).split('|').map(c => formatMathAndText(c.trim()));
           tableRows.push(cells);
@@ -684,7 +748,6 @@ function renderPaper() {
       continue;
     }
 
-    // Image tag: [img(img1)] or [img(img1, 380)]
     const imgMatch = trimmed.match(/^\[img\(([^,\)]+)(?:,\s*(\d+))?\)\]$/);
     if (imgMatch) {
       const imgId = imgMatch[1].trim();
@@ -761,6 +824,7 @@ function handleExamFileImport(event) {
         if (data.subject !== undefined) document.getElementById('inpSubject').value = data.subject;
         if (data.time !== undefined) document.getElementById('inpTime').value = data.time;
         if (data.instruction !== undefined) document.getElementById('inpInstruction').value = data.instruction;
+        if (data.fontPt !== undefined) applyPaperFont(data.fontPt);
         if (data.images && typeof data.images === 'object') {
           questionImages = data.images;
           imgCounter = Object.keys(questionImages).length + 1;
@@ -853,6 +917,7 @@ function exportJsonFile() {
     subject: document.getElementById('inpSubject').value,
     time: document.getElementById('inpTime').value,
     instruction: document.getElementById('inpInstruction').value,
+    fontPt: currentFontPt,
     images: questionImages,
     body: document.getElementById('inpBody').value
   };
@@ -861,11 +926,14 @@ function exportJsonFile() {
 
 (function initApp() {
   let savedLogo = null;
+  let savedFont = null;
   try {
     savedLogo = localStorage.getItem('exam_school_logo');
+    savedFont = localStorage.getItem(FONT_STORAGE_KEY);
   } catch (err) {}
   document.getElementById('outWatermarkLogo').src = savedLogo || DEFAULT_LOGO_SVG;
   updateLogoStyle();
+  applyPaperFont(savedFont ? parseFloat(savedFont) : DEFAULT_FONT_PT);
 
   document.getElementById('inpYear').value = "";
   document.getElementById('inpSchool').value = "";
