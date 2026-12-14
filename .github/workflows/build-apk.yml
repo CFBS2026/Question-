@@ -21,13 +21,40 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+
+      - name: Ensure Android SDK Packages
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=""
+          for bin in "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
+            if [ -x "$bin" ]; then
+              SDKMANAGER="$bin"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f -executable 2>/dev/null | head -n 1)
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Create Android WebView Project Structure
         run: |
+          set -e
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/cfbs/exampaper
           mkdir -p app/src/main/res/values
-          cp index.html app/src/main/assets/index.html
+
+          if [ -f "index.html" ]; then
+            cp index.html app/src/main/assets/index.html
+          elif [ -f "exam-paper-builder-v2.html" ]; then
+            cp exam-paper-builder-v2.html app/src/main/assets/index.html
+          else
+            echo "Error: index.html or exam-paper-builder-v2.html not found in repository root."
+            exit 1
+          fi
 
           cat << 'EOF' > settings.gradle
           rootProject.name = "ExamPaperBuilder"
