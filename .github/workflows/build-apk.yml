@@ -1,3 +1,4 @@
+
 name: Build Exam Paper PDF Android APK
 
 on:
@@ -5,140 +6,213 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
+    name: Build Exam Paper PDF APK
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout Repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Setup JDK 17
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK and Licenses
+      # 3. Setup Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Packages
         run: |
-          set -e
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
-          SDKMANAGER=""
-          for p in "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
-            if [ -x "$p" ]; then
-              SDKMANAGER="$p"
-              break
-            fi
-          done
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f -executable 2>/dev/null | head -n 1 || true)
-          fi
+      # 4. Setup Gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
 
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
+      # 5. Prepare Android Project
       - name: Prepare Android Project
         run: |
           set -e
+
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/cfbs/exampaper
           mkdir -p app/src/main/res/values
 
+          # Copy HTML
           if [ -f "index.html" ]; then
             cp index.html app/src/main/assets/index.html
           elif [ -f "exam-paper-builder-v2.html" ]; then
             cp exam-paper-builder-v2.html app/src/main/assets/index.html
           else
-            echo "<html><body><h3>Exam Paper Builder</h3><p>Place index.html in repository root.</p></body></html>" > app/src/main/assets/index.html
+            echo "ERROR: HTML file not found!"
+            exit 1
           fi
 
-          printf 'rootProject.name = "ExamPaperBuilder"\ninclude ":app"\n' > settings.gradle
+          # Generate App Launcher Icons
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
 
-          cat << 'EOF' > build.gradle
-          buildscript {
+          ICON="IMG_20261214_231058.png"
+
+          if [ ! -f "$ICON" ]; then
+            echo "ERROR: App icon PNG not found: $ICON"
+            exit 1
+          fi
+
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+
+            case "$density" in
+              mdpi) size=48 ;;
+              hdpi) size=72 ;;
+              xhdpi) size=96 ;;
+              xxhdpi) size=144 ;;
+              xxxhdpi) size=192 ;;
+            esac
+
+            mkdir -p "app/src/main/res/mipmap-$density"
+
+            convert "$ICON" \
+              -resize "${size}x${size}" \
+              -background none \
+              -gravity center \
+              -extent "${size}x${size}" \
+              "app/src/main/res/mipmap-$density/ic_launcher.png"
+
+          done
+
+          echo "Launcher icons generated successfully."
+
+          # Root Gradle Settings
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
               repositories {
                   google()
                   mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.2.2'
+                  gradlePluginPortal()
               }
           }
-          allprojects {
+
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
                   google()
                   mavenCentral()
               }
+          }
+
+          rootProject.name = "ExamPaperBuilder"
+          include(":app")
+          EOF
+
+          # Root Build Gradle
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
           }
           EOF
 
-          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n' > gradle.properties
+          # Gradle Properties
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          EOF
 
+          # App Build Gradle
           cat << 'EOF' > app/build.gradle
           plugins {
               id 'com.android.application'
           }
+
           android {
               namespace 'com.cfbs.exampaper'
               compileSdk 34
+
               defaultConfig {
                   applicationId "com.cfbs.exampaper"
                   minSdk 23
-                  targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  targetSdk 28
+                  versionCode 2
+                  versionName "1.1"
               }
+
               buildTypes {
                   release {
                       minifyEnabled false
                   }
               }
+
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
+
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
           }
           EOF
 
+          # App Theme
           cat << 'EOF' > app/src/main/res/values/styles.xml
           <resources>
               <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
                   <item name="colorPrimary">#1E3A8A</item>
                   <item name="colorPrimaryDark">#1E3A8A</item>
                   <item name="colorAccent">#059669</item>
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:windowLightStatusBar">true</item>
               </style>
           </resources>
           EOF
 
+          # Android Manifest
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission
+                  android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+                  android:maxSdkVersion="28" />
+
               <application
                   android:allowBackup="true"
                   android:label="Exam Paper PDF"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
                   android:theme="@style/AppTheme"
                   android:usesCleartextTraffic="true">
+
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
                       android:configChanges="orientation|screenSize|keyboardHidden">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
+
                   </activity>
               </application>
           </manifest>
           EOF
 
+          # Main Activity
           cat << 'EOF' > app/src/main/java/com/cfbs/exampaper/MainActivity.java
           package com.cfbs.exampaper;
 
@@ -158,23 +232,29 @@ jobs:
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import android.widget.Toast;
+
           import androidx.appcompat.app.AppCompatActivity;
+
           import java.io.File;
           import java.io.FileOutputStream;
           import java.nio.charset.StandardCharsets;
 
           public class MainActivity extends AppCompatActivity {
+
               private WebView webView;
               private ValueCallback<Uri[]> filePathCallback;
+
               private static final int FILE_CHOOSER_REQ = 101;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
                   webView = new WebView(this);
                   setContentView(webView);
 
                   WebSettings settings = webView.getSettings();
+
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
                   settings.setAllowFileAccess(true);
@@ -182,19 +262,37 @@ jobs:
                   settings.setBuiltInZoomControls(true);
                   settings.setDisplayZoomControls(false);
 
-                  webView.addJavascriptInterface(new WebAppInterface(this), "AndroidBridge");
+                  webView.addJavascriptInterface(
+                      new WebAppInterface(this),
+                      "AndroidBridge"
+                  );
+
                   webView.setWebViewClient(new WebViewClient());
+
                   webView.setWebChromeClient(new WebChromeClient() {
+
                       @Override
-                      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                      public boolean onShowFileChooser(
+                          WebView view,
+                          ValueCallback<Uri[]> callback,
+                          FileChooserParams params
+                      ) {
+
                           if (filePathCallback != null) {
                               filePathCallback.onReceiveValue(null);
                           }
+
                           filePathCallback = callback;
+
                           Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                           intent.addCategory(Intent.CATEGORY_OPENABLE);
                           intent.setType("*/*");
-                          startActivityForResult(Intent.createChooser(intent, "Select File"), FILE_CHOOSER_REQ);
+
+                          startActivityForResult(
+                              Intent.createChooser(intent, "Select Exam File"),
+                              FILE_CHOOSER_REQ
+                          );
+
                           return true;
                       }
                   });
@@ -203,54 +301,104 @@ jobs:
               }
 
               @Override
-              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+              protected void onActivityResult(
+                  int requestCode,
+                  int resultCode,
+                  Intent data
+              ) {
+
                   super.onActivityResult(requestCode, resultCode, data);
+
                   if (requestCode == FILE_CHOOSER_REQ && filePathCallback != null) {
+
                       Uri[] results = null;
-                      if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+
+                      if (resultCode == Activity.RESULT_OK
+                          && data != null
+                          && data.getData() != null) {
+
                           results = new Uri[]{data.getData()};
                       }
+
                       filePathCallback.onReceiveValue(results);
                       filePathCallback = null;
                   }
               }
 
               public class WebAppInterface {
+
                   Context context;
-                  WebAppInterface(Context c) { context = c; }
+
+                  WebAppInterface(Context c) {
+                      context = c;
+                  }
 
                   @JavascriptInterface
                   public void printPage() {
+
                       runOnUiThread(() -> {
-                          PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                          PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("ExamPaper");
-                          PrintAttributes attrs = new PrintAttributes.Builder()
+
+                          PrintManager printManager =
+                              (PrintManager) getSystemService(Context.PRINT_SERVICE);
+
+                          PrintDocumentAdapter adapter =
+                              webView.createPrintDocumentAdapter("ExamPaper");
+
+                          PrintAttributes attrs =
+                              new PrintAttributes.Builder()
                                   .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                                   .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                   .build();
+
                           printManager.print("ExamPaper", adapter, attrs);
                       });
                   }
 
                   @JavascriptInterface
                   public void saveFile(String filename, String content) {
+
                       try {
-                          File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                          if (!dir.exists()) dir.mkdirs();
+
+                          File dir = Environment.getExternalStoragePublicDirectory(
+                              Environment.DIRECTORY_DOWNLOADS
+                          );
+
+                          if (!dir.exists()) {
+                              dir.mkdirs();
+                          }
+
                           File outFile = new File(dir, filename);
+
                           FileOutputStream fos = new FileOutputStream(outFile);
+
                           fos.write(content.getBytes(StandardCharsets.UTF_8));
                           fos.close();
-                          runOnUiThread(() -> Toast.makeText(context, "Downloads ထဲသို့ သိမ်းပြီးပါပြီ: " + filename, Toast.LENGTH_LONG).show());
+
+                          runOnUiThread(() ->
+                              Toast.makeText(
+                                  context,
+                                  "Downloads ထဲသို့ သိမ်းပြီးပါပြီ: " + filename,
+                                  Toast.LENGTH_LONG
+                              ).show()
+                          );
+
                       } catch (Exception e) {
-                          runOnUiThread(() -> Toast.makeText(context, "Save Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+
+                          runOnUiThread(() ->
+                              Toast.makeText(
+                                  context,
+                                  "Save Error: " + e.getMessage(),
+                                  Toast.LENGTH_LONG
+                              ).show()
+                          );
                       }
                   }
               }
 
               @Override
               public void onBackPressed() {
-                  if (webView.canGoBack()) {
+
+                  if (webView != null && webView.canGoBack()) {
                       webView.goBack();
                   } else {
                       super.onBackPressed();
@@ -259,17 +407,38 @@ jobs:
           }
           EOF
 
+      # 6. Generate Gradle Wrapper
+      - name: Generate Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.5 --distribution-type bin
+          chmod +x gradlew
+
+      # 7. Build Debug APK
       - name: Build Debug APK
         run: |
-          set -e
-          if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.5
-          fi
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
+      # 8. Verify APK and Icon
+      - name: Verify APK
+        run: |
+          set -e
+
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK not found!"
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
+          echo "APK build completed successfully."
+
+      # 9. Upload APK
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ExamPaperPDF-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
