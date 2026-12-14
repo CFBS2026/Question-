@@ -56,9 +56,7 @@ jobs:
             echo "<html><body><h3>Exam Paper Builder</h3><p>Place index.html in repository root.</p></body></html>" > app/src/main/assets/index.html
           fi
 
-          printf 'rootProject.name = "ExamPaperBuilder"
-include ":app"
-' > settings.gradle
+          printf 'rootProject.name = "ExamPaperBuilder"\ninclude ":app"\n' > settings.gradle
 
           cat << 'EOF' > build.gradle
           buildscript {
@@ -78,9 +76,7 @@ include ":app"
           }
           EOF
 
-          printf 'android.useAndroidX=true
-org.gradle.jvmargs=-Xmx2048m
-' > gradle.properties
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n' > gradle.properties
 
           cat << 'EOF' > app/build.gradle
           plugins {
